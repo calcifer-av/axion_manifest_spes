@@ -4,18 +4,21 @@
 # Exit 0 and "RESULT: ALL_OK" when every check passes.
 TOP=${TOP:-/src/axion23}; cd "$TOP" || exit 1
 OUT=out/target/product/spes; K=vendor/lineage-priv/keys; fail=0
+# apksigner and the OTA signature check need the tree's JDK and host tools.
+export PATH=$(ls -d prebuilts/jdk/jdk*/linux-x86/bin | sort -V | tail -1):$PWD/out/host/linux-x86/bin:$PATH
 ok() { echo "PASS $*"; }; bad() { echo "FAIL $*"; fail=1; }; warn() { echo "WARN $*"; }
 fp() { openssl x509 -noout -fingerprint -sha256 -in "$1" 2>/dev/null | cut -d= -f2 | tr -d : | tr A-F a-f; }
 ZIP=${1:-$(ls -t $OUT/axion-*.zip 2>/dev/null | grep -v target_files | head -1)}
 [ -f "$ZIP" ] || { echo "no zip found in $OUT"; exit 1; }
 echo "zip: $ZIP ($(du -h "$ZIP" | cut -f1))"
 
-prop() { grep -m1 "^$2=" "$OUT/$1/build.prop" 2>/dev/null | cut -d= -f2-; }
-[ "$(prop system ro.build.type)" = user ] && ok "ro.build.type=user" || bad "ro.build.type=$(prop system ro.build.type)"
-[ "$(prop system ro.build.tags)" = release-keys ] && ok "ro.build.tags=release-keys" || bad "ro.build.tags=$(prop system ro.build.tags)"
-echo "     version: $(prop system ro.lineage.display.version)  fingerprint: $(prop system ro.system.build.fingerprint)"
-m=$(grep -rh "^persist.sys.axion_maintainer=" $OUT/system/build.prop $OUT/product/build.prop $OUT/system_ext/build.prop 2>/dev/null | head -1)
-[ "$m" = persist.sys.axion_maintainer=calcifer-av ] && ok "$m" || bad "maintainer prop: '$m'"
+PROPS="$OUT/system/build.prop $OUT/system_ext/etc/build.prop $OUT/product/etc/build.prop $OUT/vendor/build.prop"
+prop() { grep -h -m1 "^$1=" $PROPS 2>/dev/null | head -1 | cut -d= -f2-; }
+[ "$(prop ro.build.type)" = user ] && ok "ro.build.type=user" || bad "ro.build.type=$(prop ro.build.type)"
+[ "$(prop ro.build.tags)" = release-keys ] && ok "ro.build.tags=release-keys" || bad "ro.build.tags=$(prop ro.build.tags)"
+echo "     version: $(prop ro.axion.version)  fingerprint: $(prop ro.system.build.fingerprint)"
+m=$(prop persist.sys.axion_maintainer)
+[ "$m" = calcifer-av ] && ok "persist.sys.axion_maintainer=$m" || bad "maintainer prop: '$m'"
 
 REL=$(fp $K/releasekey.x509.pem); PLAT=$(fp $K/platform.x509.pem)
 o=$(unzip -p $OUT/system/etc/security/otacerts.zip 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2 | tr -d : | tr A-F a-f)
@@ -43,7 +46,7 @@ done
 
 C=$OUT/obj/KERNEL_OBJ/.config
 for c in CONFIG_KSU=y CONFIG_KSU_SUSFS=y CONFIG_NOMOUNT=y; do grep -qx "$c" $C 2>/dev/null && ok "kernel $c" || bad "kernel $c missing in $C"; done
-echo "     kernel: $(strings $OUT/kernel 2>/dev/null | grep -m1 'Linux version' | cut -c1-120)"
+echo "     kernel: $( (gzip -dc $OUT/kernel 2>/dev/null || cat $OUT/kernel) | strings | grep -m1 'Linux version [0-9]' | cut -c1-120)"
 for i in boot dtbo vendor_boot vbmeta; do [ -s $OUT/$i.img ] && ok "$i.img $(du -h $OUT/$i.img | cut -f1)" || bad "$i.img missing"; done
 [ $fail = 0 ] && echo "RESULT: ALL_OK" || echo "RESULT: FAILED"
 exit $fail

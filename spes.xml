@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AxionOS lineage-23.2 (Android 16 QPR2) for the Redmi Note 11 (spes/spesn). Maintainer: calcifer-av.
+  Clone this repo into .repo/local_manifests of an AxionOS lineage-23.2 checkout (see README.md).
+-->
+<manifest>
+  <remote name="calcifer" fetch="https://github.com/calcifer-av/" />
+
+  <project path="device/xiaomi/spes" name="android_device_xiaomi_spes" remote="calcifer" revision="axion-16" />
+  <project path="vendor/xiaomi/spes" name="android_vendor_xiaomi_spes" remote="calcifer" revision="axion-16" clone-depth="1" />
+  <project path="hardware/xiaomi" name="android_hardware_xiaomi" remote="calcifer" revision="axion-16" />
+  <project path="packages/apps/XiaomiParts" name="android_packages_apps_XiaomiParts" remote="calcifer" revision="axion-16" />
+
+  <!-- SukiSU Nova + SUSFS v2.4.0 + NoMount. Android-version independent (4.19). -->
+  <project path="kernel/xiaomi/spes" name="axion_kernel_xiaomi_spes" remote="calcifer" revision="axion-17" clone-depth="1" />
+</manifest>

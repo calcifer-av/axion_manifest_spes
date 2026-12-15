@@ -3,7 +3,8 @@
 Local manifest and build scripts for an unofficial AxionOS 2.x build: lineage-23.2, Android 16 QPR2,
 `user` build with full GMS. Maintainer: calcifer-av.
 
-The kernel ships SukiSU Nova (KernelSU), SUSFS v2.4.0 and NoMount, with the SukiSU Nova manager preinstalled.
+The kernel ships SukiSU Nova (KernelSU), SUSFS v2.4.0 and NoMount. The SukiSU Nova manager is not preinstalled:
+install it from SukiSU Nova's releases.
 
 ## Sources
 
@@ -103,7 +104,7 @@ The manifest syncs the kernel with depth 1, so keep a full clone for maintenance
   release, as one commit that names the upstream commit or version.
   - SukiSU Nova: re-import `KernelSU/` from the `builtin` branch, keep the 4.19 build fixes, and update the pinned
     `KSU_VERSION` and `KSU_VERSION_FULL` in `KernelSU/kernel/Makefile` (the comment there gives the formula).
-    Update the manager APK in `device/xiaomi/spes/prebuilts/SukiSUNova` in the same release.
+    Name the manager version that matches the kernel in the changelog.
   - SUSFS: the SUSFS module on the phone has to match the kernel; say so in the changelog.
   - NoMount: keep `NOMOUNT_COMMITS` in `fs/nomount/Makefile` pinned, like `KSU_VERSION`.
 - **Test before release.** Build just the boot images with `m bootimage vendorbootimage dtboimage`, then try the
@@ -122,8 +123,8 @@ The manifest syncs the kernel with depth 1, so keep a full clone for maintenance
 - Calls, SMS, mobile data, VoLTE; SIM detected on both slots
 - Wi-Fi, hotspot, Bluetooth audio, GPS; NFC on spesn
 - All cameras, video recording, flash; speaker, earpiece, microphones, headset
-- Fingerprint enroll and unlock; proximity sensor during calls; auto-brightness
-- SukiSU Nova manager shows the kernel as working; SUSFS status
+- Fingerprint and face unlock, enroll and unlock; proximity sensor during calls; auto-brightness
+- SukiSU Nova manager, installed from its releases, shows the kernel as working; SUSFS status
 - App lock and AxSandbox; Play Integrity if you use it
 - Updater reports no foreign updates; charging, standby drain, thermals overnight
 

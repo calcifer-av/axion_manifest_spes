@@ -28,10 +28,9 @@ echo "TARGET_RELEASE = $(v TARGET_RELEASE)   PLATFORM_VERSION = $(v PLATFORM_VER
 echo "AXION_PROCESSOR = $(v AXION_PROCESSOR)   TARGET_ENABLE_BLUR = $(v TARGET_ENABLE_BLUR)   TARGET_KERNEL_CONFIG = $(v TARGET_KERNEL_CONFIG)"
 pk=$(v PRODUCT_PACKAGES | tr ' ' '\n')
 if [ -z "$pk" ]; then echo "FAIL PRODUCT_PACKAGES could not be read"; fail=1; else
-  for p in SukiSUNova AppLocker AxSandbox AxionParts XiaomiParts OmniJaws; do
+  for p in AppLocker AxSandbox AxionParts XiaomiParts OmniJaws; do
     if echo "$pk" | grep -qx "$p"; then echo "PASS package $p"; else echo "WARN package $p not in PRODUCT_PACKAGES"; fi
   done
-  echo "$pk" | grep -qx SukiSUNova || fail=1
   b=$(echo "$pk" | grep -xE 'FullPkgs|CorePkgs|PicoPkgs|TelecommPkgs|PartnerPkgs' | sort -u | tr '\n' ' ')
   if echo "$b" | grep -qw FullPkgs; then echo "PASS GMS bundle: $b"; else echo "FAIL GMS bundle: '$b'"; fail=1; fi
   a=$(find vendor/gms -name 'PrebuiltGmsCore*.apk' -size +100M 2>/dev/null | head -1); [ -n "$a" ] && echo "PASS GmsCore apk present ($a)" || { echo "FAIL GmsCore apk missing (git-lfs?)"; fail=1; }
@@ -39,7 +38,7 @@ fi
 pr=$(for x in PRODUCT_SYSTEM_PROPERTIES PRODUCT_PRODUCT_PROPERTIES PRODUCT_SYSTEM_EXT_PROPERTIES PRODUCT_SYSTEM_DEFAULT_PROPERTIES PRODUCT_VENDOR_PROPERTIES; do v $x; done | tr ' ' '\n' | grep -iE 'calcifer|axion_cpu|camera_info')
 [ -n "$pr" ] && echo "PASS axion props: $(echo $pr)" || echo "WARN axion props not seen in PRODUCT_*_PROPERTIES"
 echo "== TARGET_ENABLE_BLUR consumers"; grep -rn "TARGET_ENABLE_BLUR" vendor/lineage device/axion build/make 2>/dev/null | head -5
-for d in kernel/xiaomi/spes vendor/xiaomi/spes hardware/xiaomi packages/apps/XiaomiParts vendor/gms vendor/lineage-priv/keys device/xiaomi/spes/prebuilts/SukiSUNova; do
+for d in kernel/xiaomi/spes vendor/xiaomi/spes hardware/xiaomi packages/apps/XiaomiParts vendor/gms vendor/lineage-priv/keys; do
   [ -d "$d" ] && echo "PASS dir $d" || { echo "FAIL dir $d missing"; fail=1; }
 done
 grep -q 'SUSFS_VERSION "v2.4.0"' kernel/xiaomi/spes/include/linux/susfs.h 2>/dev/null && echo "PASS kernel SUSFS v2.4.0" || echo "WARN SUSFS version not confirmed"

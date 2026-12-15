@@ -37,7 +37,7 @@ if [ -x $AS ]; then
   [ -n "$s" ] && { f=$(apkfp "$s"); [ "$f" = "$PLAT" ] && ok "Settings.apk signed with platform key" || bad "Settings.apk cert $f"; }
 else warn "apksigner not built, APK signer checks skipped"; fi
 
-for a in priv-app/PrebuiltGmsCoreVic priv-app/Phonesky priv-app/GoogleServicesFramework app/SukiSUNova; do
+for a in priv-app/PrebuiltGmsCoreVic priv-app/Phonesky priv-app/GoogleServicesFramework; do
   ls -d $OUT/product/$a $OUT/system_ext/$a $OUT/system/$a 2>/dev/null | grep -q . && ok "present: $a" || bad "missing: $a"
 done
 for a in AppLocker AxSandbox AxionParts XiaomiParts; do

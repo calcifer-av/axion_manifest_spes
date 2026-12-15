@@ -52,11 +52,14 @@ All default to `TOP=/src/axion23` and write status files and logs to `NOTES=~/ax
 |---|---|
 | `scripts/sync.sh` | `repo init`, clones or updates this repo into `.repo/local_manifests`, syncs, saves a pinned manifest |
 | `scripts/config-check.sh` | Runs `axion spes user gms` and checks the product config without compiling |
-| `scripts/build.sh` | Full build with ccache (`/src/ccache`, 100 GB); writes `STATUS-build` and `build.log` |
+| `scripts/build.sh` | `axion spes user gms` + `ax -br`; writes `STATUS-build` and `build.log` (ccache optional, see the script) |
 | `scripts/verify-build.sh` | Checks the result: user/release-keys, maintainer, OTA and platform signatures, GMS, SukiSU, kernel options |
 | `scripts/make-ota-json.sh` | Prints the updater JSON for a release zip |
 
 Run long jobs detached, for example `nohup setsid scripts/build.sh >/dev/null 2>&1 &`.
+
+Keep `out/` between builds: `ax` runs `m installclean`, so only changed modules are rebuilt. Delete `out/`
+and build clean after an AxionOS version jump or when errors look like stale outputs.
 
 ## Monthly update
 

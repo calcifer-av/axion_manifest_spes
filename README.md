@@ -14,12 +14,12 @@ The kernel ships SukiSU Nova (KernelSU), SUSFS v2.4.0 and NoMount, with the Suki
 | `vendor/xiaomi/spes` | [calcifer-av/android_vendor_xiaomi_spes](https://github.com/calcifer-av/android_vendor_xiaomi_spes) | `axion-16` |
 | `hardware/xiaomi` | [calcifer-av/android_hardware_xiaomi](https://github.com/calcifer-av/android_hardware_xiaomi) | `axion-16` |
 | `packages/apps/XiaomiParts` | [calcifer-av/android_packages_apps_XiaomiParts](https://github.com/calcifer-av/android_packages_apps_XiaomiParts) | `axion-16` |
-| `kernel/xiaomi/spes` | [calcifer-av/axion_kernel_xiaomi_spes](https://github.com/calcifer-av/axion_kernel_xiaomi_spes) | `axion-17` |
+| `kernel/xiaomi/spes` | [calcifer-av/axion_kernel_xiaomi_spes](https://github.com/calcifer-av/axion_kernel_xiaomi_spes) | `axion-16` |
 | Updates | [calcifer-av/axion_ota_spes](https://github.com/calcifer-av/axion_ota_spes) | `main` |
 
 The device, vendor, hardware and XiaomiParts branches start from
 [Shaddowalker-26](https://github.com/Shaddowalker-26)'s Android 16 trees (`sixteen-qpr2-source-kernel` and
-`sixteen-local`). The kernel branch is named for Android 17 but builds for both versions.
+`sixteen-local`). The kernel is described under [Kernel](#kernel).
 
 ## Build
 
@@ -55,6 +55,7 @@ All default to `TOP=/src/axion23` and write status files and logs to `NOTES=~/ax
 | `scripts/build.sh` | `axion spes user gms` + `ax -br`; writes `STATUS-build` and `build.log` (ccache optional, see the script) |
 | `scripts/verify-build.sh` | Checks the result: user/release-keys, maintainer, OTA and platform signatures, GMS, SukiSU, kernel options |
 | `scripts/make-ota-json.sh` | Prints the updater JSON for a release zip |
+| `scripts/kernel-upstreams.sh` | Lists upstream changes to the kernel base, CIP, SukiSU Nova, SUSFS and NoMount (run on a full kernel clone) |
 
 Run long jobs detached, for example `nohup setsid scripts/build.sh >/dev/null 2>&1 &`.
 
@@ -69,11 +70,51 @@ and build clean after an AxionOS version jump or when errors look like stale out
    `git log axion-16..shaddow/sixteen-qpr2-source-kernel`. Cherry-pick what applies, one commit at a time, keeping
    the original author. To move vendor, hardware or XiaomiParts to a newer upstream commit:
    `gh api -X PATCH repos/calcifer-av/<repo>/git/refs/heads/axion-16 -f sha=<commit>`.
+   For the kernel, follow [Kernel](#kernel).
 3. **Build and check.** `scripts/config-check.sh`, `scripts/build.sh`, then `scripts/verify-build.sh`.
 4. **Test on the phone** with the checklist below before publishing.
 5. **Release.** Upload the zip to a host with direct downloads (SourceForge, for example). Then, in
    `axion_ota_spes`, write `OTA/GMS/spes.json` with `scripts/make-ota-json.sh <zip> <url>`, add the
    changes to `changelog.md`, and push.
+
+## Kernel
+
+`kernel/xiaomi/spes` is Linux 4.19 from [Shaddowalker-26's spes kernel](https://github.com/Shaddowalker-26/android_kernel_xiaomi_spes)
+(`prebuilt` branch). It merges the [CIP](https://www.cip-project.org/) 4.19 long-term branch, which carries security
+fixes now that kernel.org no longer updates 4.19. On top of it:
+
+| Layer | Source | In the tree |
+|---|---|---|
+| NoMount | [maxsteeel/nomount](https://github.com/maxsteeel/nomount) | 2.2.0 |
+| Manual KernelSU hooks | BakaSU manual integration guide | |
+| KernelSU | [SukiSU-Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) `builtin` branch | 4bec532d, `KSU_VERSION` 30691 |
+| SUSFS | [simonpunk/susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu) through [JackA1ltman's 4.19 port](https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd) | v2.4.0 |
+
+The manifest syncs the kernel with depth 1, so keep a full clone for maintenance
+(`git clone -b axion-16 https://github.com/calcifer-av/axion_kernel_xiaomi_spes`).
+`scripts/kernel-upstreams.sh <clone>` lists what changed upstream since the versions in the tree.
+
+- **Base and security fixes, every month.** `git merge shaddow/prebuilt`, never a rebase: the branch is public, and
+  the source of every released kernel has to stay reachable. If the base stops moving, merge the newest CIP tag
+  (`v4.19.325-cipNNN` from `https://git.kernel.org/pub/scm/linux/kernel/git/cip/linux-cip.git`) directly.
+  Qualcomm driver fixes are not part of CIP: from Qualcomm's monthly security bulletins, pick only critical fixes
+  for drivers this phone uses.
+- **Root features, only when needed.** Update SukiSU Nova, SUSFS or NoMount for a fix you need, one of them per
+  release, as one commit that names the upstream commit or version.
+  - SukiSU Nova: re-import `KernelSU/` from the `builtin` branch, keep the 4.19 build fixes, and update the pinned
+    `KSU_VERSION` and `KSU_VERSION_FULL` in `KernelSU/kernel/Makefile` (the comment there gives the formula).
+    Update the manager APK in `device/xiaomi/spes/prebuilts/SukiSUNova` in the same release.
+  - SUSFS: the SUSFS module on the phone has to match the kernel; say so in the changelog.
+  - NoMount: keep `NOMOUNT_COMMITS` in `fs/nomount/Makefile` pinned, like `KSU_VERSION`.
+- **Test before release.** Build just the boot images with `m bootimage vendorbootimage dtboimage`, then try the
+  kernel with `fastboot boot out/target/product/spes/boot.img`: it runs once, and a reboot returns to the
+  installed kernel. Look for KernelSU, susfs and NoMount in `dmesg` (`/proc/config.gz` does not list them), then go
+  through the test checklist.
+- **Keep a way back.** Keep the previous release's `boot.img`, `dtbo.img` and `vendor_boot.img`; flashing them
+  undoes a bad kernel.
+- **Tag every release.** Tag the kernel commit with the zip's date, for example
+  `git tag axion-2.9-20261220 && git push origin axion-2.9-20261220`, so the exact source of every published
+  kernel stays available, as the GPL requires.
 
 ## Test checklist
 

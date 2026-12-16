@@ -1,7 +1,7 @@
 #!/bin/bash
 # Print the updater JSON entry for a release zip, in the AxionOS official_devices format.
 # Usage: scripts/make-ota-json.sh <zip> <download-url> > OTA/GMS/spes.json   (in calcifer-av/axion_ota_spes)
-# The URL must be a direct download (GitHub release assets stop at 2 GiB; a GMS zip is ~3 GB).
+# The URL must be a direct download. GitHub release assets must be under 2 GiB; the GMS zip is about 1.9 GiB.
 set -eu
 ZIP=$1; URL=$2
 [ -f "$ZIP" ] || { echo "no such zip: $ZIP" >&2; exit 1; }

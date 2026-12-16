@@ -37,6 +37,10 @@ Signing keys go in `vendor/lineage-priv/keys` (with `keys.mk`). They are never c
 Restore them from your private backup. Use `gk -s` only to create a brand-new key set: phones running a build
 signed with other keys reject the update, so the same keys must sign every release.
 
+Back the keys up before the first release, and again whenever they change: run `scripts/backup-keys.sh`
+interactively on the build machine, then keep the encrypted file in two places off it and the passphrase in a
+password manager. Restore with `gpg -d axion-keys-<date>.tar.gpg | tar -x -C vendor` from the top of the tree.
+
 ```sh
 source build/envsetup.sh
 axion spes user gms
@@ -56,6 +60,7 @@ All default to `TOP=/src/axion23` and write status files and logs to `NOTES=~/ax
 | `scripts/build.sh` | `axion spes user gms` + `ax -br`; writes `STATUS-build` and `build.log` (ccache optional, see the script) |
 | `scripts/verify-build.sh` | Checks the result: user/release-keys, maintainer, OTA and platform signatures, GMS, SukiSU, kernel options |
 | `scripts/make-ota-json.sh` | Prints the updater JSON for a release zip |
+| `scripts/backup-keys.sh` | Encrypts `vendor/lineage-priv` with a passphrase you type and checks the result (run with `ssh -t`) |
 | `scripts/kernel-upstreams.sh` | Lists upstream changes to the kernel base, CIP, SukiSU Nova, SUSFS and NoMount (run on a full kernel clone) |
 
 Run long jobs detached, for example `nohup setsid scripts/build.sh >/dev/null 2>&1 &`.
@@ -74,7 +79,9 @@ and build clean after an AxionOS version jump or when errors look like stale out
    For the kernel, follow [Kernel](#kernel).
 3. **Build and check.** `scripts/config-check.sh`, `scripts/build.sh`, then `scripts/verify-build.sh`.
 4. **Test on the phone** with the checklist below before publishing.
-5. **Release.** Upload the zip to a host with direct downloads (SourceForge, for example). Then, in
+5. **Release.** Upload the zip to a host with direct downloads. GitHub release assets must be under 2 GiB and
+   the GMS zip is about 1.9 GiB, so check its size every month and move to another host, such as SourceForge,
+   before it reaches the limit. Then, in
    `axion_ota_spes`, write `OTA/GMS/spes.json` with `scripts/make-ota-json.sh <zip> <url>`, add the
    changes to `changelog.md`, and push.
 
